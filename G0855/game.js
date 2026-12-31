@@ -88,6 +88,63 @@
     tint: Math.random() > 0.5 ? "#38f2e6" : "#78f0a4"
   }));
 
+  // Structured interactive objects with position, shape, state, and reset values
+  function createInteractiveObjects() {
+    const coils = LANE_Y.map((y, lane) => ({
+      id: `coil-${lane}`,
+      kind: "rheostat-coil",
+      lane,
+      x: RHEOSTAT_X,
+      y,
+      shape: { type: "roundedRect", w: 48, h: 60, r: 10 },
+      state: lane === 1 ? "selected" : "idle", // "idle" | "selected" | "completed"
+      value: lane,
+      resetValue: lane
+    }));
+    const barriers = LANE_Y.map((y, lane) => ({
+      id: `barrier-${lane}`,
+      kind: "phase-barrier",
+      lane,
+      x: BARRIER_X,
+      y,
+      shape: { type: "roundedRect", w: 14, h: LANE_HEIGHT - 16, r: 7 },
+      state: "idle",
+      value: lane,
+      resetValue: lane
+    }));
+    const deadEnds = LANE_Y.map((y, lane) => ({
+      id: `deadend-${lane}`,
+      kind: "spore-deadend",
+      lane,
+      x: DEADEND_X,
+      y,
+      shape: { type: "circle", r: 26 },
+      state: "idle",
+      value: false,
+      resetValue: false
+    }));
+    return { coils, barriers, deadEnds };
+  }
+
+  const interactive = createInteractiveObjects();
+
+  function resetInteractiveObjects() {
+    interactive.coils.forEach((c) => {
+      c.value = c.resetValue;
+      c.state = c.lane === 1 ? "selected" : "idle";
+      state.coilPhase[c.lane] = c.resetValue;
+    });
+    interactive.barriers.forEach((b) => {
+      b.value = b.resetValue;
+      b.state = "idle";
+      state.barrierPhase[b.lane] = b.resetValue;
+    });
+    interactive.deadEnds.forEach((d) => {
+      d.value = d.resetValue;
+      d.state = "idle";
+    });
+  }
+
   // Game state
   const state = {
     running: false,
@@ -139,6 +196,7 @@
     state.tutorialActive = true;
     state.tutorialHintDone = false;
     state.tutorialHits = 0;
+    resetInteractiveObjects();
     syncHUD();
   }
 
@@ -158,10 +216,13 @@
 
   function setCoilPhase(phaseIdx) {
     if (!state.running) return;
-    state.coilPhase[state.selectedLane] = phaseIdx;
+    const lane = state.selectedLane;
+    state.coilPhase[lane] = phaseIdx;
+    interactive.coils[lane].value = phaseIdx;
+    interactive.coils[lane].state = "selected";
     state.tutorialHintDone = true;
     playTone(PHASES[phaseIdx].freq * 0.75, 0.08, "triangle", 0.05);
-    spawnBurst(RHEOSTAT_X, LANE_Y[state.selectedLane], PHASES[phaseIdx].color, 7);
+    spawnBurst(RHEOSTAT_X, LANE_Y[lane], PHASES[phaseIdx].color, 7);
     syncHUD();
   }
 
@@ -334,6 +395,8 @@
           playTone(PHASES[bPhase].freq, 0.14, "sine", 0.07);
           spawnBurst(BARRIER_X, cap.y, PHASES[bPhase].color, 12);
           addPopup(BARRIER_X, cap.y - 26, `+${pts}`, PHASES[bPhase].color);
+          interactive.coils[cap.lane].state = "completed";
+          interactive.barriers[cap.lane].state = "completed";
           if (state.tutorialActive) {
             state.tutorialHits++;
             state.tutorialHintDone = true;
@@ -445,28 +508,44 @@
       ctx.fill();
       ctx.stroke();
 
-      // Rheostat coil station
+      // Rheostat coil station (distinct idle / selected / completed visual states)
+      const coilObj = interactive.coils[i];
+      const coilState = coilObj.state === "completed" ? "completed" : (selected ? "selected" : "idle");
       const cPhase = PHASES[state.coilPhase[i]];
       ctx.save();
-      ctx.translate(RHEOSTAT_X, y);
-      ctx.fillStyle = "#101b17";
-      ctx.strokeStyle = cPhase.color;
-      ctx.lineWidth = selected ? 3 : 2;
-      ctx.shadowColor = cPhase.glow;
-      ctx.shadowBlur = selected ? 18 : 8;
+      ctx.translate(coilObj.x, coilObj.y);
+      ctx.fillStyle = coilState === "completed" ? "#162d24" : (coilState === "selected" ? "#12241d" : "#0c1512");
+      ctx.strokeStyle = coilState === "completed" ? "#5ef2a8" : cPhase.color;
+      ctx.lineWidth = coilState === "selected" ? 3.5 : (coilState === "completed" ? 2.5 : 1.5);
+      ctx.shadowColor = coilState === "completed" ? "rgba(94, 242, 168, 0.65)" : cPhase.glow;
+      ctx.shadowBlur = coilState === "selected" ? 20 : (coilState === "completed" ? 14 : 5);
       ctx.beginPath();
-      ctx.roundRect(-24, -30, 48, 60, 10);
+      ctx.roundRect(-coilObj.shape.w / 2, -coilObj.shape.h / 2, coilObj.shape.w, coilObj.shape.h, coilObj.shape.r);
       ctx.fill();
       ctx.stroke();
 
       // Copper coil windings
       ctx.shadowBlur = 0;
-      ctx.strokeStyle = cPhase.color;
+      ctx.strokeStyle = coilState === "completed" ? "#5ef2a8" : cPhase.color;
       ctx.lineWidth = 2.5;
       for (let w = -16; w <= 16; w += 8) {
         ctx.beginPath();
         ctx.moveTo(-14, w);
         ctx.lineTo(14, w);
+        ctx.stroke();
+      }
+      // Completed checkmark badge
+      if (coilState === "completed") {
+        ctx.fillStyle = "#5ef2a8";
+        ctx.beginPath();
+        ctx.arc(18, -24, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#041310";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(15, -24);
+        ctx.lineTo(17.5, -21.5);
+        ctx.lineTo(21.5, -26.5);
         ctx.stroke();
       }
       ctx.restore();
