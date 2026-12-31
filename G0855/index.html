@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G0855 — Mycelium Rheostat</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <header class="hud" aria-label="Game HUD">
+      <div class="hud-group">
+        <span class="hud-label">SCORE</span>
+        <span id="scoreVal" class="hud-value">0</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">COMBO</span>
+        <span id="comboVal" class="hud-value accent">×1</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">PHASE</span>
+        <span id="phaseVal" class="hud-pill phase-cyan">CYAN</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">SPEED</span>
+        <span id="speedVal" class="hud-value">1.0×</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">INTEGRITY</span>
+        <div id="livesVal" class="lives" aria-label="Integrity">
+          <span class="life-dot active"></span>
+          <span class="life-dot active"></span>
+          <span class="life-dot active"></span>
+        </div>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <canvas id="gameCanvas" width="960" height="540" aria-label="Mycelium Rheostat game canvas"></canvas>
+
+      <div id="overlay" class="overlay">
+        <div class="overlay-card">
+          <p class="eyebrow">G0855 • SUBTERRANEAN RHYTHM</p>
+          <h1 id="overlayTitle">Mycelium Rheostat</h1>
+          <p id="overlayDesc" class="desc">
+            Tune hyphae coil resistance to match <strong>Red</strong>, <strong>Amber</strong>, and <strong>Cyan</strong> barriers on the beat.
+            Modulate conveyor speed and steer clear of dormant spore dead-ends.
+          </p>
+          <div class="controls-grid">
+            <div><kbd>↑</kbd> / <kbd>↓</kbd> or <kbd>Click</kbd> Lane</div>
+            <div><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> Coil Resistance</div>
+            <div><kbd>←</kbd> / <kbd>→</kbd> Conveyor Speed</div>
+            <div><kbd>Space</kbd> Reroute Dead-End</div>
+          </div>
+          <button id="startBtn" type="button" class="btn-primary">Start</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="quick-bar" aria-label="Touch and quick controls">
+      <div class="bar-group">
+        <span class="bar-label">COIL:</span>
+        <button type="button" class="chip chip-cyan" data-phase="0">1 Cyan</button>
+        <button type="button" class="chip chip-amber" data-phase="1">2 Amber</button>
+        <button type="button" class="chip chip-red" data-phase="2">3 Red</button>
+      </div>
+      <div class="bar-group">
+        <span class="bar-label">CONVEYOR:</span>
+        <button type="button" id="slowBtn" class="chip">− Slow</button>
+        <button type="button" id="fastBtn" class="chip">+ Fast</button>
+        <button type="button" id="rerouteBtn" class="chip chip-reroute">⇄ Reroute</button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
