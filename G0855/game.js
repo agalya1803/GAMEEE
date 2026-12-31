@@ -388,8 +388,9 @@
       state.spawnTimer = cadence;
     }
 
-    // Update capsules
+    // Update capsules (store prevX for swept overlap detection during fast frames)
     for (const cap of state.capsules) {
+      cap.prevX = cap.x;
       cap.x += cap.baseSpeed * state.conveyorSpeed * dt;
       cap.y += (cap.yTarget - cap.y) * Math.min(1, dt * 14);
 
@@ -442,6 +443,29 @@
     }
 
     state.capsules = state.capsules.filter((c) => !c.resolved && c.x < W + 40);
+
+    // Track gaps between packages per lane and flag overlap even during fast frames
+    let minGap = Infinity;
+    for (let lane = 0; lane < 3; lane++) {
+      const laneCaps = state.capsules
+        .filter((c) => c.lane === lane && !c.resolved)
+        .sort((a, b) => a.x - b.x);
+      for (let i = 0; i < laneCaps.length - 1; i++) {
+        const back = laneCaps[i];
+        const front = laneCaps[i + 1];
+        const gap = front.x - back.x - (front.radius + back.radius);
+        const swapped =
+          typeof back.prevX === "number" &&
+          typeof front.prevX === "number" &&
+          back.prevX > front.prevX;
+        if (gap < minGap) minGap = gap;
+        if (gap <= 0 || swapped) {
+          back.resolved = true;
+          damagePlayer((back.x + front.x) * 0.5, back.y, "PACKAGE OVERLAP");
+        }
+      }
+    }
+    state.minGap = Number.isFinite(minGap) ? Math.round(minGap) : null;
 
     // Update particles
     for (const p of state.particles) {
