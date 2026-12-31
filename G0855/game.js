@@ -109,7 +109,10 @@
     particles: [],
     popups: [],
     shake: 0,
-    elapsed: 0
+    elapsed: 0,
+    tutorialActive: true,
+    tutorialHintDone: false,
+    tutorialHits: 0
   };
 
   function resetGame() {
@@ -133,6 +136,9 @@
     state.popups = [];
     state.shake = 0;
     state.elapsed = 0;
+    state.tutorialActive = true;
+    state.tutorialHintDone = false;
+    state.tutorialHits = 0;
     syncHUD();
   }
 
@@ -153,6 +159,7 @@
   function setCoilPhase(phaseIdx) {
     if (!state.running) return;
     state.coilPhase[state.selectedLane] = phaseIdx;
+    state.tutorialHintDone = true;
     playTone(PHASES[phaseIdx].freq * 0.75, 0.08, "triangle", 0.05);
     spawnBurst(RHEOSTAT_X, LANE_Y[state.selectedLane], PHASES[phaseIdx].color, 7);
     syncHUD();
@@ -259,8 +266,8 @@
       }
     }
 
-    // Periodically activate a dormant spore dead-end on one lane
-    if (state.deadEndLane === -1 && state.beatCount >= 6 && state.beatCount % 7 === 0) {
+    // Periodically activate a dormant spore dead-end only after tutorial room is cleared
+    if (!state.tutorialActive && state.deadEndLane === -1 && state.beatCount >= 6 && state.beatCount % 7 === 0) {
       state.deadEndLane = Math.floor(Math.random() * 3);
       state.deadEndTimer = 5.0;
     }
@@ -327,6 +334,14 @@
           playTone(PHASES[bPhase].freq, 0.14, "sine", 0.07);
           spawnBurst(BARRIER_X, cap.y, PHASES[bPhase].color, 12);
           addPopup(BARRIER_X, cap.y - 26, `+${pts}`, PHASES[bPhase].color);
+          if (state.tutorialActive) {
+            state.tutorialHits++;
+            state.tutorialHintDone = true;
+            if (state.tutorialHits >= 2) {
+              state.tutorialActive = false;
+              addPopup(W * 0.5, 98, "TUTORIAL CLEAR — DEAD-ENDS ACTIVE", "#5ef2a8");
+            }
+          }
           syncHUD();
         } else {
           cap.resolved = true;
@@ -367,15 +382,16 @@
   }
 
   function drawBackground() {
-    const grad = ctx.createRadialGradient(W * 0.5, H * 0.45, 40, W * 0.5, H * 0.5, W * 0.7);
-    grad.addColorStop(0, "#10211a");
-    grad.addColorStop(0.6, "#08120e");
-    grad.addColorStop(1, "#040806");
+    // Low-contrast subterranean background so usable coils, barriers, and capsules stand out
+    const grad = ctx.createRadialGradient(W * 0.5, H * 0.45, 40, W * 0.5, H * 0.5, W * 0.72);
+    grad.addColorStop(0, "#0b1411");
+    grad.addColorStop(0.65, "#050b09");
+    grad.addColorStop(1, "#020504");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
     // Subtle fungal cavern arches
-    ctx.strokeStyle = "rgba(70, 140, 114, 0.08)";
+    ctx.strokeStyle = "rgba(70, 140, 114, 0.06)";
     ctx.lineWidth = 2;
     for (let i = 0; i < 6; i++) {
       ctx.beginPath();
@@ -383,9 +399,9 @@
       ctx.stroke();
     }
 
-    // Ambient bioluminescent spores
+    // Ambient bioluminescent spores (kept dim for contrast)
     for (const s of ambientSpores) {
-      ctx.globalAlpha = 0.25 + 0.2 * Math.sin(s.phase + performance.now() * 0.002);
+      ctx.globalAlpha = 0.16 + 0.12 * Math.sin(s.phase + performance.now() * 0.002);
       ctx.fillStyle = s.tint;
       ctx.beginPath();
       ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
@@ -501,7 +517,26 @@
     ctx.textAlign = "center";
     ctx.fillText("RHEOSTAT COILS", RHEOSTAT_X, 74);
     ctx.fillText("PHASE BARRIERS", BARRIER_X, 74);
-    ctx.fillText("SPORE EXIT", DEADEND_X, 74);
+    ctx.fillText(state.tutorialActive ? "DEAD-ENDS (INACTIVE)" : "SPORE EXIT", DEADEND_X, 74);
+
+    // First-interaction hint directly above the selected coil; removed after success
+    if (state.running && state.tutorialActive && !state.tutorialHintDone) {
+      const hy = LANE_Y[state.selectedLane] - 46 + Math.sin(performance.now() * 0.006) * 3;
+      ctx.save();
+      ctx.fillStyle = "rgba(56, 242, 230, 0.16)";
+      ctx.strokeStyle = "#38f2e6";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(RHEOSTAT_X - 88, hy - 14, 176, 26, 13);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#e6f4ee";
+      ctx.font = "700 11px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("ALIGN COIL: 1 / 2 / 3", RHEOSTAT_X, hy + 3);
+      ctx.restore();
+    }
   }
 
   function drawCapsules() {
