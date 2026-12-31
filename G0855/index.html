@@ -57,7 +57,7 @@
       </div>
     </main>
 
-    <footer class="quick-bar" aria-label="Touch and quick controls">
+    <footer class="quick-bar" aria-label="Instructions, controls, and retry">
       <div class="bar-group">
         <span class="bar-label">COIL:</span>
         <button type="button" class="chip chip-cyan" data-phase="0">1 Cyan</button>
@@ -70,7 +70,14 @@
         <button type="button" id="fastBtn" class="chip">+ Fast</button>
         <button type="button" id="rerouteBtn" class="chip chip-reroute">⇄ Reroute</button>
       </div>
+      <div class="bar-group">
+        <span id="pointerReadout" class="bar-hint" aria-live="polite">PTR: —</span>
+        <button type="button" id="retryBtn" class="chip chip-retry">↻ Retry</button>
+      </div>
     </footer>
+    <p class="instructions-strip">
+      <strong>Controls:</strong> <kbd>↑</kbd>/<kbd>↓</kbd> or click lane &bull; <kbd>1</kbd>–<kbd>3</kbd> coil resistance &bull; <kbd>←</kbd>/<kbd>→</kbd> conveyor speed &bull; <kbd>Space</kbd> reroute dormant spore dead-end
+    </p>
   </div>
 
   <script src="game.js"></script>

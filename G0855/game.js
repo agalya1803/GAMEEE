@@ -16,9 +16,21 @@
   const slowBtn = document.getElementById("slowBtn");
   const fastBtn = document.getElementById("fastBtn");
   const rerouteBtn = document.getElementById("rerouteBtn");
+  const retryBtn = document.getElementById("retryBtn");
+  const pointerReadout = document.getElementById("pointerReadout");
 
   const W = canvas.width;
   const H = canvas.height;
+
+  // Map any client pointer event into the 960x540 logical canvas space
+  function mapPointerToCanvas(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = rect.width > 0 ? W / rect.width : 1;
+    const scaleY = rect.height > 0 ? H / rect.height : 1;
+    const x = Math.max(0, Math.min(W, (clientX - rect.left) * scaleX));
+    const y = Math.max(0, Math.min(H, (clientY - rect.top) * scaleY));
+    return { x, y, rect };
+  }
 
   const PHASES = [
     { name: "CYAN", color: "#38f2e6", glow: "rgba(56, 242, 230, 0.55)", className: "phase-cyan", freq: 523.25 },
@@ -603,11 +615,23 @@
     }
   });
 
+  canvas.addEventListener("pointermove", (e) => {
+    const { x, y } = mapPointerToCanvas(e.clientX, e.clientY);
+    if (pointerReadout) {
+      pointerReadout.textContent = `PTR: ${Math.round(x)}, ${Math.round(y)}`;
+    }
+  });
+
+  canvas.addEventListener("pointerleave", () => {
+    if (pointerReadout) pointerReadout.textContent = "PTR: —";
+  });
+
   canvas.addEventListener("click", (e) => {
+    const { x, y } = mapPointerToCanvas(e.clientX, e.clientY);
+    if (pointerReadout) {
+      pointerReadout.textContent = `PTR: ${Math.round(x)}, ${Math.round(y)}`;
+    }
     if (!state.running) return;
-    const rect = canvas.getBoundingClientRect();
-    const scaleY = H / rect.height;
-    const y = (e.clientY - rect.top) * scaleY;
     let closest = 0;
     let minDist = Infinity;
     for (let i = 0; i < 3; i++) {
@@ -623,6 +647,12 @@
       state.selectedLane = closest;
       syncHUD();
     }
+  });
+
+  retryBtn.addEventListener("click", () => {
+    ensureAudio();
+    overlay.classList.add("hidden");
+    resetGame();
   });
 
   document.querySelectorAll("[data-phase]").forEach((btn) => {
