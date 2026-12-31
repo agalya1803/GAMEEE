@@ -65,10 +65,11 @@
         <button type="button" class="chip chip-red" data-phase="2">3 Red</button>
       </div>
       <div class="bar-group">
-        <span class="bar-label">CONVEYOR:</span>
-        <button type="button" id="slowBtn" class="chip">− Slow</button>
-        <button type="button" id="fastBtn" class="chip">+ Fast</button>
-        <button type="button" id="rerouteBtn" class="chip chip-reroute">⇄ Reroute</button>
+        <span class="bar-label">RHEOSTAT:</span>
+        <button type="button" id="slowBtn" class="chip" title="Decrease speed (← / Q)">− Slow</button>
+        <input type="range" id="resistanceSlider" class="slider" min="0.5" max="1.8" step="0.1" value="1.0" aria-label="Rheostat resistance belt speed slider" />
+        <button type="button" id="fastBtn" class="chip" title="Increase speed (→ / E)">+ Fast</button>
+        <button type="button" id="rerouteBtn" class="chip chip-reroute" title="Reroute dead-end (Space)">⇄ Reroute</button>
       </div>
       <div class="bar-group">
         <span id="pointerReadout" class="bar-hint" aria-live="polite">PTR: —</span>

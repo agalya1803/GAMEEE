@@ -339,3 +339,10 @@ kbd {
 .instructions-strip strong {
   color: var(--text);
 }
+
+.slider {
+  width: 96px;
+  accent-color: var(--cyan);
+  cursor: pointer;
+  height: 4px;
+}

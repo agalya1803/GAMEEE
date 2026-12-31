@@ -15,9 +15,17 @@
 
   const slowBtn = document.getElementById("slowBtn");
   const fastBtn = document.getElementById("fastBtn");
+  const resistanceSlider = document.getElementById("resistanceSlider");
   const rerouteBtn = document.getElementById("rerouteBtn");
   const retryBtn = document.getElementById("retryBtn");
   const pointerReadout = document.getElementById("pointerReadout");
+
+  // Track held keyboard inputs and clear cleanly on window blur
+  const heldKeys = new Set();
+  function clearHeldInput() {
+    heldKeys.clear();
+  }
+  window.addEventListener("blur", clearHeldInput);
 
   const W = canvas.width;
   const H = canvas.height;
@@ -226,9 +234,16 @@
     syncHUD();
   }
 
-  function adjustSpeed(delta) {
-    state.conveyorSpeed = Math.max(0.5, Math.min(1.8, +(state.conveyorSpeed + delta).toFixed(1)));
+  function setConveyorSpeed(nextSpeed) {
+    state.conveyorSpeed = Math.max(0.5, Math.min(1.8, +Number(nextSpeed).toFixed(1)));
+    if (resistanceSlider) {
+      resistanceSlider.value = state.conveyorSpeed.toFixed(1);
+    }
     syncHUD();
+  }
+
+  function adjustSpeed(delta) {
+    setConveyorSpeed(state.conveyorSpeed + delta);
   }
 
   function rerouteSelectedLane() {
@@ -703,10 +718,15 @@
     resetGame();
   });
 
+  window.addEventListener("keyup", (e) => {
+    heldKeys.delete(e.code);
+  });
+
   window.addEventListener("keydown", (e) => {
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
       e.preventDefault();
     }
+    heldKeys.add(e.code);
     if (!state.running) return;
     if (e.code === "ArrowUp" || e.code === "KeyW") {
       state.selectedLane = (state.selectedLane + 2) % 3;
@@ -778,6 +798,11 @@
 
   slowBtn.addEventListener("click", () => adjustSpeed(-0.1));
   fastBtn.addEventListener("click", () => adjustSpeed(0.1));
+  if (resistanceSlider) {
+    resistanceSlider.addEventListener("input", () => {
+      setConveyorSpeed(resistanceSlider.value);
+    });
+  }
   rerouteBtn.addEventListener("click", () => {
     ensureAudio();
     rerouteSelectedLane();
